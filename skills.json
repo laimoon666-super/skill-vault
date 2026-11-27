@@ -13,7 +13,7 @@
   "version": 1,
   "owner": "laimoon666-super",
   "repo": "https://github.com/laimoon666-super/skill-vault",
-  "updatedAt": "2026-10-12",
+  "updatedAt": "2026-11-28",
   "_targetNote": "安装时用 install.ps1 -Target（或 install.sh -t）指定目录。注意：DSH 实际读取 ~/.agents/skills，而不是 ~/.dsh/skills。",
   "defaultInstallTargets": {
     "claude": "~/.claude/skills",
@@ -34,7 +34,7 @@
     {
       "name": "browser-delegation",
       "path": "skills/browser-delegation",
-      "description": "通过 Chrome 扩展桥接（Extension Relay Bridge）驱动用户正在使用的真实 Chrome，复用现有登录态与多账号 Cookie。当用户要求 AI 代替其操作需要登录的网站（后台查看、报表导出、筛选填表、点击下载）时使用。必须在专属紫色标签组中代操作并在结束后自动销毁标签页；严禁强起 Chrome 远程调试端口。",
+      "description": "通过 Chrome 扩展桥接（Extension Relay Bridge v2.0）在后台静默驱动用户正在使用的真实 Chrome，复用现有登录态与多账号 Cookie。支持 AXTree 语义快照（密码自动脱敏）、CDP 原生输入/上传、弹窗自动收编、下载文件路径追踪与人工无缝接管。必须在专属紫色标签组中代操作并在结束后自动清理；严禁强起 Chrome 远程调试端口。",
       "tags": ["浏览器自动化", "登录态复用", "Chrome扩展", "CDP"],
       "hasScripts": true,
       "requires": ["python"],

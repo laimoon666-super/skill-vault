@@ -5,7 +5,7 @@
   <title>AI Agent 浏览器桥接</title>
   <style>
     body {
-      width: 280px;
+      width: 296px;
       margin: 0;
       padding: 16px;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -15,13 +15,25 @@
     .header {
       display: flex;
       align-items: center;
-      gap: 8px;
+      justify-content: space-between;
       margin-bottom: 12px;
+    }
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
     }
     .title {
       font-size: 15px;
       font-weight: 600;
       color: #0f172a;
+    }
+    .version {
+      font-size: 11px;
+      color: #64748b;
+      background: #e2e8f0;
+      padding: 2px 6px;
+      border-radius: 4px;
     }
     .status-card {
       background: #ffffff;
@@ -29,12 +41,19 @@
       border-radius: 8px;
       padding: 12px;
       margin-bottom: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
     }
     .status-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
       font-size: 13px;
+    }
+    .metric-val {
+      font-weight: 600;
+      color: #0f172a;
     }
     .badge {
       display: inline-flex;
@@ -64,6 +83,12 @@
       font-size: 12px;
       color: #64748b;
       line-height: 1.5;
+      margin: 0 0 12px 0;
+    }
+    .actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
     }
     .btn {
       width: 100%;
@@ -79,12 +104,22 @@
     .btn:hover {
       background: #1d4ed8;
     }
+    .btn-danger {
+      background: #dc2626;
+      display: none;
+    }
+    .btn-danger:hover {
+      background: #b91c1c;
+    }
   </style>
 </head>
 <body>
   <div class="header">
-    <span style="font-size: 20px;">🤖</span>
-    <span class="title">AI 浏览器桥接</span>
+    <div class="header-left">
+      <span style="font-size: 20px;">🤖</span>
+      <span class="title">AI 浏览器桥接</span>
+    </div>
+    <span id="version-tag" class="version">v2.0</span>
   </div>
 
   <div class="status-card">
@@ -95,13 +130,24 @@
         <span id="status-text">检测中...</span>
       </span>
     </div>
+    <div class="status-row">
+      <span>当前托管标签页</span>
+      <span id="attached-count" class="metric-val">0</span>
+    </div>
+    <div class="status-row">
+      <span>域名黑名单规则</span>
+      <span id="blocked-count" class="metric-val">0</span>
+    </div>
   </div>
 
   <p class="tip">
-    无需重启 Chrome！当 AI 执行数据采集任务时，会自动创建专属标签页，复用此窗口的登录态进行操作。
+    无需重启 Chrome！AI 会在后台紫色标签组中静默执行任务，按 <b>Esc</b> 或将标签拖出组即可随时人工接管。
   </p>
 
-  <button id="reconnect-btn" class="btn">立即检查连接</button>
+  <div class="actions">
+    <button id="reconnect-btn" class="btn">立即检查连接</button>
+    <button id="stop-all-btn" class="btn btn-danger">全部断开 (急停)</button>
+  </div>
 
   <script src="popup.js"></script>
 </body>
