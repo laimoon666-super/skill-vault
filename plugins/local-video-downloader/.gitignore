@@ -1,0 +1,16 @@
+# Python / venv
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+
+# Runtime & user files
+downloads/
+server/config.json
+server/history.json
+server/server.log*
+extension/local_token.json
+scripts/start_hidden.vbs
+*.tmp
+.DS_Store
+Thumbs.db

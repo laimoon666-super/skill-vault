@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>本地视频下载助手</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="status-dot" id="status-dot"></span>
+      <span class="title">本地视频下载助手</span>
+      <span class="badge" id="proxy-badge">检测中...</span>
+    </div>
+    <div class="top-actions">
+      <button type="button" id="btn-open-dir" title="打开默认下载目录">📁</button>
+      <button type="button" id="btn-toggle-settings" title="设置">⚙️</button>
+    </div>
+  </header>
+
+  <main id="view-main">
+    <section class="download-box">
+      <div class="input-row">
+        <input type="text" id="url-input" placeholder="自动识别当前页或粘贴任意视频链接..." />
+      </div>
+      <div class="action-row">
+        <select id="quality-select">
+          <option value="best">🎬 最高画质 (MP4)</option>
+          <option value="1080">📺 1080P 高清</option>
+          <option value="720">📱 720P 标清</option>
+          <option value="audio">🎵 仅音频 (MP3)</option>
+        </select>
+        <button type="button" class="primary-btn" id="btn-download">⬇ 一键下载</button>
+      </div>
+      <div class="hint" id="msg-hint"></div>
+    </section>
+
+    <section class="tasks-section">
+      <div class="section-head">
+        <span>下载队列与历史</span>
+        <button type="button" class="link-btn" id="btn-clear">清空已完成</button>
+      </div>
+      <div class="task-list" id="task-list">
+        <div class="empty">暂无任务，打开视频页面点一键下载即可</div>
+      </div>
+    </section>
+  </main>
+
+  <main id="view-settings" hidden>
+    <section class="settings-form">
+      <div class="field">
+        <label for="cfg-dir">保存目录</label>
+        <input type="text" id="cfg-dir" placeholder="例如 D:\Downloads\Videos" />
+      </div>
+      <div class="field">
+        <label for="cfg-proxy-mode">代理分流模式</label>
+        <select id="cfg-proxy-mode">
+          <option value="auto">智能分流（国内直连 / 海外走代理）</option>
+          <option value="always">全部走代理</option>
+          <option value="never">全部直连</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="cfg-proxy-url">代理地址（默认 auto 自动探测本机端口）</label>
+        <input type="text" id="cfg-proxy-url" placeholder="auto 或 http://127.0.0.1:7897" />
+      </div>
+      <div class="field">
+        <label for="cfg-quality">默认画质</label>
+        <select id="cfg-quality">
+          <option value="best">最高画质 (MP4)</option>
+          <option value="1080">1080P</option>
+          <option value="720">720P</option>
+          <option value="audio">仅音频 (MP3)</option>
+        </select>
+      </div>
+      <div class="settings-actions">
+        <button type="button" class="primary-btn" id="btn-save-cfg">保存设置</button>
+        <button type="button" class="secondary-btn" id="btn-update-ytdlp">升级 yt-dlp</button>
+      </div>
+      <div class="meta-info" id="meta-info"></div>
+      <div class="hint" id="cfg-hint"></div>
+    </section>
+  </main>
+
+  <script src="popup.js"></script>
+</body>
+</html>

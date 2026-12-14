@@ -120,6 +120,7 @@ git pull
 | 插件名 | 平台 | 说明 |
 |:---|:---|:---|
 | [`token-stats`](./plugins/token-stats/README.md) | 🖥️ **仅 DSH** | DSH 桌面端 Token 用量统计面板。依赖 DSH 的 host 插件 API（`ctx.inject(...)`）与 bundle patch 机制，**Claude Code / Codex / Gemini CLI 等其他 Agent 用不了** |
+| [`local-video-downloader`](./plugins/local-video-downloader/README.md) | 🌐 **Chrome / Edge + Windows** | 自研浏览器视频下载扩展 + 本机后台伴侣：网页悬浮按钮一键携带实时 Cookie 下载 YouTube / B站 / TikTok / 抖音 / X / 小红书至本地硬盘（支持国内外智能分流，含 AI 跨机交接文档 [`AI_HANDOFF.md`](./plugins/local-video-downloader/AI_HANDOFF.md)） |
 
 ---
 
@@ -132,8 +133,9 @@ skill-vault/
 ├── install.ps1            ← Windows 一键安装
 ├── install.sh             ← macOS / Linux 一键安装
 ├── plugins/
-│   ├── installed.md       ← 插件清单：自研插件完整入库 / 第三方只记录
-│   └── token-stats/       ← 自研插件源码（🖥️ 仅 DSH）
+│   ├── installed.md               ← 插件清单：自研插件完整入库 / 第三方只记录
+│   ├── local-video-downloader/    ← 自研浏览器视频下载扩展 + 本机后台伴侣（Chrome/Edge + Windows）
+│   └── token-stats/               ← 自研插件源码（🖥️ 仅 DSH）
 └── skills/                ← skill 全文存放处
     └── <skill-name>/
         ├── SKILL.md       ← 必需：告诉 AI 这个 skill 是什么、何时用

@@ -1,0 +1,10 @@
+{
+  "host": "127.0.0.1",
+  "port": 17899,
+  "auth_token": "REPLACE_WITH_RANDOM_HEX_TOKEN",
+  "download_dir": ".\\downloads",
+  "proxy_mode": "auto",
+  "proxy_url": "auto",
+  "default_quality": "best",
+  "max_concurrent": 3
+}

@@ -16,6 +16,7 @@
 | 插件名 | 平台 | 目录 | 版本 | 用途 | 恢复方式 |
 |:---|:---|:---|:---|:---|:---|
 | `token-stats` | 🖥️ **仅 DSH** | [`plugins/token-stats/`](./token-stats/) | 1.0.0 | DSH 桌面端 Token 用量统计面板：折叠全部会话日志，按 provider / 模型统计 token 消耗，支持今日 / 近 7 天 / 近 30 天 / 自定义区间 | 见 [`token-stats/README.md`](./token-stats/README.md)：改 profile 的 `package.json`（`bundles` 加一行 + `link:` 依赖）后 `pnpm install` |
+| `local-video-downloader` | 🌐 **Chrome / Edge + Windows** | [`plugins/local-video-downloader/`](./local-video-downloader/) | 1.0.0 | 浏览器悬浮一键下载器 + 本机后台伴侣（`yt-dlp` + `FFmpeg`）：自动带浏览器实时登录态 Cookie 下载 YouTube / B站 / TikTok / 抖音 / X / 小红书高清视频，国内强制直连、海外自动探测本机代理 | 见 [`local-video-downloader/AI_HANDOFF.md`](./local-video-downloader/AI_HANDOFF.md) 或 [`README.md`](./local-video-downloader/README.md)：运行 `scripts\install.ps1` 后加载 `extension/` |
 
 ---
 
