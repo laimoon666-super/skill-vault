@@ -312,25 +312,73 @@ def get_ytdlp_version(ytdlp_path: str | None) -> str:
         return "unknown"
 
 
+def find_ytdlp_cmd() -> list[str] | None:
+    venv_py = BASE_DIR / ".venv" / "Scripts" / "python.exe"
+    venv_yt = BASE_DIR / ".venv" / "Scripts" / "yt-dlp.exe"
+    if venv_py.is_file() and venv_yt.is_file():
+        return [str(venv_py), "-X", "utf8", "-m", "yt_dlp"]
+    ytdlp = find_ytdlp()
+    if ytdlp:
+        return [ytdlp]
+    return None
+
+
+def kill_process_tree(proc: subprocess.Popen[str]) -> None:
+    if sys.platform == "win32":
+        try:
+            subprocess.run(
+                ["taskkill", "/F", "/T", "/PID", str(proc.pid)],
+                capture_output=True,
+                timeout=5,
+                creationflags=subprocess.CREATE_NO_WINDOW,
+            )
+            return
+        except Exception:
+            pass
+    try:
+        proc.kill()
+    except Exception:
+        pass
+
+
 def _quality_args(quality: str) -> list[str]:
     q = (quality or "best").lower()
     if q == "audio":
-        return ["-f", "ba/b", "-x", "--audio-format", "mp3", "--audio-quality", "0"]
+        return [
+            "-f",
+            "ba[url!*=mcdn.bilivideo.cn][url!*=szbdyd.com]/ba/b",
+            "-x",
+            "--audio-format",
+            "mp3",
+            "--audio-quality",
+            "0",
+        ]
     if q == "1080":
         return [
             "-f",
-            "bv*[height<=1080]+ba/b[height<=1080]/bv*+ba/b",
+            "bv*[height<=1080][url!*=mcdn.bilivideo.cn][url!*=szbdyd.com]+ba[url!*=mcdn.bilivideo.cn][url!*=szbdyd.com]/bv*[height<=1080]+ba/b[height<=1080]/bv*+ba/b",
+            "-S",
+            "res,vcodec:h264",
             "--merge-output-format",
             "mp4",
         ]
     if q == "720":
         return [
             "-f",
-            "bv*[height<=720]+ba/b[height<=720]/bv*+ba/b",
+            "bv*[height<=720][url!*=mcdn.bilivideo.cn][url!*=szbdyd.com]+ba[url!*=mcdn.bilivideo.cn][url!*=szbdyd.com]/bv*[height<=720]+ba/b[height<=720]/bv*+ba/b",
+            "-S",
+            "res,vcodec:h264",
             "--merge-output-format",
             "mp4",
         ]
-    return ["-f", "bv*+ba/b", "--merge-output-format", "mp4"]
+    return [
+        "-f",
+        "bv*[url!*=mcdn.bilivideo.cn][url!*=szbdyd.com]+ba[url!*=mcdn.bilivideo.cn][url!*=szbdyd.com]/bv*+ba/b",
+        "-S",
+        "res,vcodec:h264",
+        "--merge-output-format",
+        "mp4",
+    ]
 
 
 def _clean_env_for_direct() -> dict[str, str]:
@@ -363,8 +411,8 @@ def run_download_task(
             return
         cfg = dict(CONFIG)
 
-    ytdlp = find_ytdlp()
-    if not ytdlp:
+    ytdlp_cmd = find_ytdlp_cmd()
+    if not ytdlp_cmd:
         with STATE_LOCK:
             TASKS[task_id]["status"] = "error"
             TASKS[task_id]["error"] = "未找到 yt-dlp，请先运行 install.ps1"
@@ -390,12 +438,16 @@ def run_download_task(
 
     try:
         cmd: list[str] = [
-            ytdlp,
+            *ytdlp_cmd,
             "--newline",
             "--progress",
             "--windows-filenames",
             "--concurrent-fragments",
             "4",
+            "--socket-timeout",
+            "15",
+            "--retries",
+            "3",
             "--no-warnings",
         ]
         if not allow_playlist:
@@ -429,6 +481,9 @@ def run_download_task(
         else:
             cmd.extend(["--proxy", ""])
             env = _clean_env_for_direct()
+
+        env["PYTHONUTF8"] = "1"
+        env["PYTHONIOENCODING"] = "utf-8"
 
         cmd.append(url)
         LOGGER.info("Task %s starting: url=%s quality=%s route=%s", task_id, url, quality, route)
@@ -798,10 +853,7 @@ class RequestHandler(BaseHTTPRequestHandler):
                 CANCEL_REQUESTED.add(task_id)
                 proc = ACTIVE_PROCS.get(task_id)
                 if proc and proc.poll() is None:
-                    try:
-                        proc.terminate()
-                    except Exception:
-                        pass
+                    kill_process_tree(proc)
                 else:
                     if TASKS[task_id]["status"] == "queued":
                         TASKS[task_id]["status"] = "cancelled"
