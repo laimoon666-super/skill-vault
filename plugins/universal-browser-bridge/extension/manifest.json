@@ -1,0 +1,36 @@
+{
+  "manifest_version": 3,
+  "name": "Universal AI Browser Bridge (通用 AI Agent 浏览器桥接器)",
+  "version": "2.0.0",
+  "description": "通过本地 WebSocket + MCP Relay 连接任意 AI Agent（Antigravity、Claude Code、Cursor、Codex、Gemini CLI 等），安全隔离接管浏览器。",
+  "permissions": [
+    "tabs",
+    "tabGroups",
+    "debugger",
+    "scripting",
+    "storage",
+    "alarms",
+    "webNavigation",
+    "downloads"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "AI Agent 浏览器桥接器",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}

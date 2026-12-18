@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>AI Agent 浏览器桥接器</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="card">
+    <div class="header">
+      <div class="title-row">
+        <span class="logo">🤖</span>
+        <span class="app-name">AI Agent 浏览器桥接器</span>
+      </div>
+      <div class="badge" id="statusBadge">检测中...</div>
+    </div>
+
+    <div class="info-section">
+      <div class="info-item">
+        <span class="label">桥接地址:</span>
+        <input type="text" id="wsUrlInput" class="input" value="ws://127.0.0.1:18999">
+      </div>
+      <div class="info-item">
+        <span class="label">AI 托管标签:</span>
+        <span class="value highlight" id="activeTabsCount">0 个</span>
+      </div>
+    </div>
+
+    <div class="tab-list-container" id="tabListContainer">
+      <div class="section-title">当前代操作标签页</div>
+      <div id="tabsList" class="tabs-list">
+        <div class="empty-tip">暂无正在代操作的标签页</div>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button id="reconnectBtn" class="btn primary">🔄 重新连接桥接服务</button>
+      <button id="cleanupBtn" class="btn danger">🧹 紧急收尾关闭全部</button>
+    </div>
+
+    <div class="footer">
+      <span>遵循物理隔离 & 零掉线原生桥接架构</span>
+    </div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

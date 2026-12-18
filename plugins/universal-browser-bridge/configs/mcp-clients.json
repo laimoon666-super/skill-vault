@@ -1,0 +1,40 @@
+{
+  "mcp_server_command": {
+    "command": "node",
+    "args": [
+      "<INSTALL_DIR>/universal-browser-bridge/src/mcp-server.mjs"
+    ]
+  },
+  "clients": {
+    "antigravity_or_claude_desktop_or_cursor": {
+      "mcpServers": {
+        "universal-browser-bridge": {
+          "command": "node",
+          "args": [
+            "<INSTALL_DIR>/universal-browser-bridge/src/mcp-server.mjs"
+          ]
+        }
+      }
+    },
+    "claude_code_cli": "claude mcp add universal-browser-bridge -- node <INSTALL_DIR>/universal-browser-bridge/src/mcp-server.mjs",
+    "codex_toml": "[mcp_servers.universal-browser-bridge]\ncommand = \"node\"\nargs = [\"<INSTALL_DIR>/universal-browser-bridge/src/mcp-server.mjs\"]",
+    "gemini_cli": {
+      "mcpServers": {
+        "universal-browser-bridge": {
+          "command": "node",
+          "args": [
+            "<INSTALL_DIR>/universal-browser-bridge/src/mcp-server.mjs"
+          ]
+        }
+      }
+    }
+  },
+  "http_relay_endpoints": {
+    "health": "http://127.0.0.1:18998/health",
+    "status": "http://127.0.0.1:18998/status",
+    "list_tabs": "http://127.0.0.1:18998/list_tabs",
+    "rpc": "POST http://127.0.0.1:18998/<action>",
+    "shutdown": "POST http://127.0.0.1:18998/shutdown",
+    "chrome_extension_ws": "ws://127.0.0.1:18999"
+  }
+}
