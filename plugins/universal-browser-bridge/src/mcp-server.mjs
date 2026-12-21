@@ -20,8 +20,17 @@ const SCREENSHOT_DIR = path.join(os.tmpdir(), 'universal-browser-bridge', 'scree
 
 const server = new McpServer({
   name: 'universal-browser-bridge',
-  version: '1.0.0',
+  version: '2.1.0',
 });
+
+const profileOpt = z
+  .string()
+  .optional()
+  .describe('可选：目标 Chrome 账号名称或 profileId（通常自动按 tabId 路由，仅跨账号 tabId 冲突时需指定）');
+
+function withProfile(payload, profile) {
+  return profile ? { ...payload, profile } : payload;
+}
 
 function jsonResult(payload) {
   return {
@@ -75,13 +84,14 @@ function buildObserveContent(payload, saveScreenshotPath) {
 // 1. browser_status
 server.tool(
   'browser_status',
-  '检查真实 Chrome 扩展连接状态及当前 AI 托管的紫色分组标签页清单（含 tabId、url、lastUsedAt）。',
+  '检查真实 Chrome 扩展连接状态、在线账号（多 Profile）清单及当前 AI 托管的紫色分组标签页清单（含 tabId、url、profileId、profileName、lastUsedAt）。',
   {},
   async () => {
     try {
       const health = await ensureRelayRunning();
       let source = 'relay';
       let tabs = Array.isArray(health.active_tabs) ? health.active_tabs : [];
+      let profiles = Array.isArray(health.profiles) ? health.profiles : [];
       let warning;
 
       if (health.extension_connected) {
@@ -90,6 +100,12 @@ server.tool(
           if (Array.isArray(remote?.tabs)) {
             tabs = remote.tabs;
             source = 'extension';
+          }
+          if (Array.isArray(remote?.profiles)) {
+            profiles = remote.profiles;
+          }
+          if (Array.isArray(remote?.warnings) && remote.warnings.length > 0) {
+            warning = remote.warnings.join('; ');
           }
         } catch (err) {
           warning = `list_tabs 调用失败，已回退本地缓存: ${err.message}`;
@@ -103,6 +119,8 @@ server.tool(
         http_port: HTTP_PORT,
         extension_connected: Boolean(health.extension_connected),
         extension_version: health.extension_version ?? null,
+        profiles_count: Number.isFinite(Number(health.profiles_count)) ? Number(health.profiles_count) : profiles.length,
+        profiles,
         source,
         max_tabs: health.max_tabs ?? 3,
         active_tabs_count: tabs.length,
@@ -118,20 +136,21 @@ server.tool(
 // 2. browser_open_tab
 server.tool(
   'browser_open_tab',
-  '在用户真实 Chrome 的紫色 AI 隔离分组中获取一个代操作页面（默认复用已有页面，只有并行需要时才传 new_tab=true）。保留用户全部已登录账号与 Cookie。',
+  '在用户真实 Chrome 的紫色 AI 隔离分组中获取一个代操作页面（默认复用已有页面，只有并行需要时才传 new_tab=true）。保留用户全部已登录账号与 Cookie。多账号同时在线时请传 profile 指定目标账号。',
   {
     url: z.string().min(1).describe('目标网址，例如 "https://www.figma.com"'),
     new_tab: z.boolean().optional().describe('是否强制新建标签页。默认 false（复用已有 AI 标签页）'),
     group_title: z.string().optional().describe('紫色分组标题，默认 "🤖 AI 代操作进行中 (请勿手动干扰)"'),
+    profile: z.string().optional().describe('可选（多账号同时在线时必填）：目标 Chrome 账号名称或 profileId'),
   },
-  async ({ url, new_tab, group_title }) => {
+  async ({ url, new_tab, group_title, profile }) => {
     try {
-      const data = await callRelay('open_tab', {
+      const data = await callRelay('open_tab', withProfile({
         url: url.trim(),
         new_tab: new_tab === true,
         forceNew: new_tab === true,
         group_title,
-      }, 45000);
+      }, profile), 45000);
 
       const reused = Boolean(data?.reused);
       const created = data?.created === undefined ? !reused : Boolean(data.created);
@@ -142,6 +161,8 @@ server.tool(
         url: data?.url || url,
         groupId: data?.groupId,
         windowId: data?.windowId,
+        profileId: data?.profileId,
+        profileName: data?.profileName,
         reused,
         created,
         deduplicated: Boolean(data?.deduplicated),
@@ -160,10 +181,11 @@ server.tool(
   {
     tabId: z.number().describe('由 browser_open_tab 返回的标签页 ID'),
     url: z.string().min(1).describe('要跳转的新网址'),
+    profile: profileOpt,
   },
-  async ({ tabId, url }) => {
+  async ({ tabId, url, profile }) => {
     try {
-      const data = await callRelay('navigate', { tabId, url });
+      const data = await callRelay('navigate', withProfile({ tabId, url }, profile));
       return jsonResult({ success: true, tabId, url: data?.url || url });
     } catch (err) {
       return errorResult(err);
@@ -182,17 +204,18 @@ server.tool(
     x: z.number().optional().describe('可选视口 X 坐标'),
     y: z.number().optional().describe('可选视口 Y 坐标'),
     click_count: z.number().optional().describe('点击次数，默认 1，双击传 2'),
+    profile: profileOpt,
   },
-  async ({ tabId, selector, text, x, y, click_count }) => {
+  async ({ tabId, selector, text, x, y, click_count, profile }) => {
     try {
-      const data = await callRelay('click', {
+      const data = await callRelay('click', withProfile({
         tabId,
         selector,
         text,
         x,
         y,
         clickCount: click_count || 1,
-      });
+      }, profile));
       return jsonResult({ success: true, tabId, ...data });
     } catch (err) {
       return errorResult(err);
@@ -210,16 +233,17 @@ server.tool(
     text: z.string().describe('要输入的文本内容'),
     clear: z.boolean().optional().describe('输入前是否清空原有内容，默认 true'),
     press_enter: z.boolean().optional().describe('输入完成后是否按回车键，默认 false'),
+    profile: profileOpt,
   },
-  async ({ tabId, selector, text, clear, press_enter }) => {
+  async ({ tabId, selector, text, clear, press_enter, profile }) => {
     try {
-      const data = await callRelay('type', {
+      const data = await callRelay('type', withProfile({
         tabId,
         selector,
         text,
         clear: clear !== false,
         pressEnter: Boolean(press_enter),
-      });
+      }, profile));
       return jsonResult({ success: true, tabId, ...data });
     } catch (err) {
       return errorResult(err);
@@ -236,15 +260,16 @@ server.tool(
     selector: z.string().describe('日期选择器触发框 CSS 选择器'),
     start_date: z.string().describe('开始日期，如 "2026-11-01" 或 "1"'),
     end_date: z.string().optional().describe('结束日期，如 "2026-11-14" 或 "14"'),
+    profile: profileOpt,
   },
-  async ({ tabId, selector, start_date, end_date }) => {
+  async ({ tabId, selector, start_date, end_date, profile }) => {
     try {
-      const data = await callRelay('date_pick', {
+      const data = await callRelay('date_pick', withProfile({
         tabId,
         selector,
         startDate: start_date,
         endDate: end_date,
-      });
+      }, profile));
       return jsonResult({ success: true, tabId, ...data });
     } catch (err) {
       return errorResult(err);
@@ -262,16 +287,17 @@ server.tool(
     option_text: z.string().describe('目标选项可见文本'),
     search_selector: z.string().optional().describe('下拉内部搜索框选择器（可选）'),
     query: z.string().optional().describe('在内部搜索框填入的关键词（可选）'),
+    profile: profileOpt,
   },
-  async ({ tabId, container_selector, option_text, search_selector, query }) => {
+  async ({ tabId, container_selector, option_text, search_selector, query, profile }) => {
     try {
-      const data = await callRelay('select_option', {
+      const data = await callRelay('select_option', withProfile({
         tabId,
         containerSelector: container_selector,
         optionText: option_text,
         searchSelector: search_selector,
         query,
-      });
+      }, profile));
       return jsonResult({ success: true, tabId, ...data });
     } catch (err) {
       return errorResult(err);
@@ -286,10 +312,11 @@ server.tool(
   {
     tabId: z.number().describe('目标标签页 ID'),
     script: z.string().describe('要执行的 JavaScript 表达式或语句'),
+    profile: profileOpt,
   },
-  async ({ tabId, script }) => {
+  async ({ tabId, script, profile }) => {
     try {
-      const data = await callRelay('evaluate', { tabId, script });
+      const data = await callRelay('evaluate', withProfile({ tabId, script }, profile));
       return jsonResult({ success: true, tabId, result: data?.result });
     } catch (err) {
       return errorResult(err);
@@ -305,14 +332,15 @@ server.tool(
     tabId: z.number().describe('目标标签页 ID'),
     selector: z.string().optional().describe('限定 DOM 范围，默认整个页面'),
     format: z.enum(['text', 'elements', 'html']).optional().describe('返回格式，默认 "text"'),
+    profile: profileOpt,
   },
-  async ({ tabId, selector, format }) => {
+  async ({ tabId, selector, format, profile }) => {
     try {
-      const data = await callRelay('get_content', {
+      const data = await callRelay('get_content', withProfile({
         tabId,
         selector,
         format: format || 'text',
-      });
+      }, profile));
       return jsonResult({ success: true, tabId, ...data });
     } catch (err) {
       return errorResult(err);
@@ -329,11 +357,12 @@ server.tool(
     file_path: z.string().optional().describe('保存截图的绝对路径，不传则自动存至临时目录'),
     format: z.enum(['png', 'jpeg']).optional().describe('截图格式，默认 "png"；追求高速可传 "jpeg"'),
     quality: z.number().optional().describe('JPEG 压缩质量 (10-100)，默认 80'),
+    profile: profileOpt,
   },
-  async ({ tabId, file_path, format, quality }) => {
+  async ({ tabId, file_path, format, quality, profile }) => {
     try {
       const fmt = format === 'jpeg' ? 'jpeg' : 'png';
-      const data = await callRelay('screenshot', { tabId, format: fmt, quality: quality ?? 80 });
+      const data = await callRelay('screenshot', withProfile({ tabId, format: fmt, quality: quality ?? 80 }, profile));
       const ext = fmt === 'jpeg' ? 'jpg' : 'png';
       const targetPath = file_path
         ? path.resolve(file_path)
@@ -373,10 +402,11 @@ server.tool(
   {
     tabId: z.number().describe('目标标签页 ID'),
     message: z.string().describe('悬浮提示条文案，例如 "正在填写表单..."'),
+    profile: profileOpt,
   },
-  async ({ tabId, message }) => {
+  async ({ tabId, message, profile }) => {
     try {
-      await callRelay('set_hud', { tabId, message });
+      await callRelay('set_hud', withProfile({ tabId, message }, profile));
       return jsonResult({ success: true, tabId, message });
     } catch (err) {
       return errorResult(err);
@@ -390,10 +420,11 @@ server.tool(
   '优雅关闭指定 AI 标签页：先 detach 调试器消除浏览器调试黄条，再关闭标签页。',
   {
     tabId: z.number().describe('目标标签页 ID'),
+    profile: profileOpt,
   },
-  async ({ tabId }) => {
+  async ({ tabId, profile }) => {
     try {
-      await callRelay('close_tab', { tabId });
+      await callRelay('close_tab', withProfile({ tabId }, profile));
       return jsonResult({ success: true, tabId, closed: true });
     } catch (err) {
       return errorResult(err);
@@ -404,24 +435,25 @@ server.tool(
 // 13. browser_cleanup_tabs
 server.tool(
   'browser_cleanup_tabs',
-  '回收 AI 标签页：传 tab_id 关闭指定页；传 all=true 关闭全部；都不传则只回收空闲超时的页面。',
+  '回收 AI 标签页：传 tab_id 关闭指定页；传 all=true 关闭全部；都不传则只回收空闲超时的页面。可选 profile 限定到单个账号。',
   {
     tab_id: z.number().optional().describe('要关闭的单个标签页 ID'),
     all: z.boolean().optional().describe('是否关闭全部 AI 标签页，默认 false'),
     keep_tab_id: z.number().optional().describe('需要保留的标签页 ID'),
     max_idle_ms: z.number().optional().describe('空闲回收阈值（毫秒），默认 30 分钟'),
+    profile: profileOpt,
   },
-  async ({ tab_id, all, keep_tab_id, max_idle_ms }) => {
+  async ({ tab_id, all, keep_tab_id, max_idle_ms, profile }) => {
     try {
       if (!all && tab_id && tab_id > 0) {
-        await callRelay('close_tab', { tabId: tab_id });
+        await callRelay('close_tab', withProfile({ tabId: tab_id }, profile));
         return jsonResult({ success: true, closed: [tab_id], kept: keep_tab_id ? [keep_tab_id] : [], count: 1 });
       }
-      const data = await callRelay('cleanup_tabs', {
+      const data = await callRelay('cleanup_tabs', withProfile({
         all: all === true,
         keepTabId: keep_tab_id || 0,
         maxIdleMs: max_idle_ms || 30 * 60 * 1000,
-      });
+      }, profile));
       const closed = Array.isArray(data?.closed) ? data.closed : [];
       const kept = Array.isArray(data?.kept) ? data.kept : [];
       return jsonResult({ success: true, closed, kept, count: closed.length });
@@ -439,10 +471,11 @@ server.tool(
     tabId: z.number().describe('目标标签页 ID'),
     method: z.string().min(1).describe('CDP 方法名，例如 "Input.dispatchKeyEvent"'),
     cdpParams: z.record(z.any()).optional().describe('CDP 参数对象'),
+    profile: profileOpt,
   },
-  async ({ tabId, method, cdpParams }) => {
+  async ({ tabId, method, cdpParams, profile }) => {
     try {
-      const data = await callRelay('cdp', { tabId, method, cdpParams: cdpParams || {} });
+      const data = await callRelay('cdp', withProfile({ tabId, method, cdpParams: cdpParams || {} }, profile));
       return jsonResult({ success: true, tabId, method, result: data ?? null });
     } catch (err) {
       return errorResult(err);
@@ -468,12 +501,13 @@ server.tool(
     quality: z.number().optional().describe('JPEG 压缩质量 (20-98)，默认 72'),
     settle: z.boolean().optional().describe('是否等待轻量 DOM 静默 + 双 rAF 渲染栅栏，默认 true'),
     save_screenshot_path: z.string().optional().describe('可选：将本次内联截图同步落盘保存的路径'),
+    profile: profileOpt,
   },
-  async ({ tabId, steps, observe, screenshot, som, max_width, quality, settle, save_screenshot_path }) => {
+  async ({ tabId, steps, observe, screenshot, som, max_width, quality, settle, save_screenshot_path, profile }) => {
     try {
       const data = await callRelay(
         'act',
-        {
+        withProfile({
           tabId,
           steps,
           observe: observe !== false,
@@ -483,7 +517,7 @@ server.tool(
           quality: quality ?? 72,
           settle: settle !== false,
           _timeoutMs: 120000,
-        },
+        }, profile),
         125000
       );
       return buildObserveContent(data, save_screenshot_path);
@@ -505,19 +539,20 @@ server.tool(
     max_width: z.number().optional().describe('内联截图最大宽度，默认 1280'),
     quality: z.number().optional().describe('JPEG 压缩质量 (20-98)，默认 72'),
     save_screenshot_path: z.string().optional().describe('可选：将观测截图同步保存至本地路径'),
+    profile: profileOpt,
   },
-  async ({ tabId, screenshot, som, max_elements, max_width, quality, save_screenshot_path }) => {
+  async ({ tabId, screenshot, som, max_elements, max_width, quality, save_screenshot_path, profile }) => {
     try {
       const data = await callRelay(
         'observe',
-        {
+        withProfile({
           tabId,
           screenshot: screenshot !== false,
           som: som !== false,
           maxElements: max_elements ?? 80,
           maxWidth: max_width ?? 1280,
           quality: quality ?? 72,
-        },
+        }, profile),
         45000
       );
       return buildObserveContent(data, save_screenshot_path);
@@ -530,14 +565,21 @@ server.tool(
 // 17. browser_tabs
 server.tool(
   'browser_tabs',
-  '列出标签页：all=false 仅列 AI 托管页；all=true 列出 Chrome 全部打开的标签页（便于查找并接管已有项目页）。',
+  '列出标签页：all=false 仅列 AI 托管页；all=true 列出全部已连接 Chrome 账号的所有打开标签页（每条含 profileId/profileName 归属标注）。',
   {
     all: z.boolean().optional().describe('是否列出 Chrome 全部标签页，默认 false'),
+    profile: z.string().optional().describe('可选：按 Chrome 账号名称或 profileId 筛选标签页'),
   },
-  async ({ all }) => {
+  async ({ all, profile }) => {
     try {
-      const data = await callRelay(all ? 'query_tabs' : 'list_tabs', {}, 15000);
-      return jsonResult({ success: true, all: Boolean(all), tabs: data?.tabs || [] });
+      const data = await callRelay(all ? 'query_tabs' : 'list_tabs', withProfile({}, profile), 15000);
+      return jsonResult({
+        success: true,
+        all: Boolean(all),
+        profiles: data?.profiles || [],
+        tabs: data?.tabs || [],
+        ...(Array.isArray(data?.warnings) && data.warnings.length > 0 ? { warnings: data.warnings } : {}),
+      });
     } catch (err) {
       return errorResult(err);
     }
@@ -553,18 +595,19 @@ server.tool(
     observe: z.boolean().optional().describe('接管后是否立即返回内联观测图与元素表，默认 true'),
     som: z.boolean().optional().describe('观测图是否带 SoM 编号，默认 true'),
     group_title: z.string().optional().describe('紫色分组标题，可选'),
+    profile: profileOpt,
   },
-  async ({ tabId, observe, som, group_title }) => {
+  async ({ tabId, observe, som, group_title, profile }) => {
     try {
       const data = await callRelay(
         'attach_tab',
-        {
+        withProfile({
           tabId,
           observe: observe !== false,
           som: som !== false,
           groupTitle: group_title,
           _timeoutMs: 45000,
-        },
+        }, profile),
         50000
       );
       if (observe !== false && data?.screenshotBase64) {
@@ -585,10 +628,11 @@ server.tool(
     tabId: z.number().describe('目标标签页 ID'),
     url: z.string().min(1).describe('媒体资源 URL（如 blob: 或受登录态保护的 https: 地址）'),
     out_path: z.string().min(1).describe('本地输出文件绝对路径'),
+    profile: profileOpt,
   },
-  async ({ tabId, url, out_path }) => {
+  async ({ tabId, url, out_path, profile }) => {
     try {
-      const data = await callRelay('fetch_media', { tabId, url, _timeoutMs: 120000 }, 125000);
+      const data = await callRelay('fetch_media', withProfile({ tabId, url, _timeoutMs: 120000 }, profile), 125000);
       const buf = Buffer.from(data.base64 || '', 'base64');
       if (buf.length === 0) {
         throw new Error('下载到的媒体内容为空 (0 bytes)');

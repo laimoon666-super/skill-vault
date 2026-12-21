@@ -1,12 +1,16 @@
-# Universal Browser Bridge v2.0.0 (Muse 级零卡顿 AI 浏览器桥接插件)
+# Universal Browser Bridge v2.1.0 (多账号并发 + Muse 级零卡顿 AI 浏览器桥接插件)
 
 跨平台、多 Agent 通用 Chrome 浏览器桥接插件（**Chrome MV3 扩展 + 共享中继守护进程 + 常驻标准 MCP `stdio` Server + Flash 自主操盘子智能体**），在不重登、不破坏 Chrome 127+ App-Bound Encryption 的前提下，直接安全接管用户当前已登录的真实 Chrome 会话。
 
 ---
 
-## v2.0.0 核心特性
+## v2.1.0 核心特性
 
-1. **Muse 级零卡顿 CDP 隔离世界 HUD（`extension/hud.js`）**：
+1. **多 Chrome 账号（Profile）并发连接与命名区分**：
+   - 支持多个独立 Chrome 用户配置文件同时连接共享中继，**不再互相顶号**（仅对同一 `profileId` 重连替换旧连接，兼容旧版 v2.0.0 扩展无痛共存）。
+   - 扩展弹窗新增持久化「账号名称」与自动生成的唯一 `profileId`（改名实时推送生效，重启浏览器永久记住）。
+   - `browser_status` / `browser_tabs` 返回每个标签页的 `profileId` 与 `profileName` 归属标注；所有 `tabId` 类工具自动按所属账号路由，全部 19 个 MCP 工具均支持可选 `profile` 参数精确指定目标账号。
+2. **Muse 级零卡顿 CDP 隔离世界 HUD（`extension/hud.js`）**：
    - 运行在独立 CDP Isolated World (`__ubb_hud_world`) + `popover="manual"` + `contain: layout style`，**零 `backdrop-filter`**、**零 `subtree: true` 全树监听**（仅浅层监听 `document` / `documentElement`），在 Google Flow / 视频 / WebGL 等重度 SPA 页面不拖垮主线程帧率。
    - 纯 GPU `style.translate` 虚拟 AI 光标（`24ms linear` 补间 + 点击缩放动画），支持随时点击「接管控制」或按 `Esc` 立即暂停交还人工。
 2. **扩展内连招引擎（`browser_act`）+ 双 `rAF` 渲染结算**：
@@ -23,7 +27,7 @@
 
 ## 目录结构
 
-- `extension/` — Chrome MV3 扩展源码 v2.0.0（`manifest.json`, `background.js`, `hud.js`, `popup.*`, `icons/`）
+- `extension/` — Chrome MV3 扩展源码 v2.1.0（`manifest.json`, `background.js`, `hud.js`, `popup.*`, `icons/`）
 - `src/mcp-server.mjs` — 标准 MCP `stdio` 服务端（19 个 `browser_*` 工具）
 - `src/relay-daemon.mjs` — 共享 WebSocket (`18999`) + HTTP (`18998`) 中继守护进程
 - `src/bridge-client.mjs` — 自动拉起守护进程与 HTTP RPC 客户端
@@ -31,6 +35,7 @@
 - `configs/mcp-clients.json` — Antigravity / Claude Code / Codex / Gemini CLI 配置模板
 - `scripts/manage-relay.ps1` — PowerShell 守护进程启停脚本
 - `tests/test_mcp_and_relay.mjs` — MCP 工具清单、并发复用与全链路 Mock 测试
+- `tests/test_multi_profile.mjs` — 多 Chrome 账号并发、命名区分、冲突消歧、动态改名与旧版兼容端到端测试
 - `SKILL.md` — Agent 操作规范（同步于仓库 `skills/universal-browser-bridge/SKILL.md`）
 
 ---

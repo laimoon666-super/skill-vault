@@ -103,7 +103,7 @@ git pull
 | [`browser-delegation`](./skills/browser-delegation/SKILL.md) | 让 AI 直接操作你**正在用的那个真实 Chrome**：走扩展桥接，100% 复用现有登录态与多账号 Cookie，不用重新登录、不用重启浏览器。在专属紫色标签组里代操作，用完自动销毁标签页、撤销调试白条。换机器后需手动加载一次 `extension/` | 否 | ✅ `scripts/`（`client.py` SDK + `server.py` 桥接服务）<br>🧩 `extension/` Chrome 扩展源码 |
 | [`cleaner-iaa-funnel-analysis`](./skills/cleaner-iaa-funnel-analysis/SKILL.md) | 清理 / 优化类工具 App 的 **IAA 广告变现**日常漏斗分析 SOP：把原始数据文档（Excel / CSV / 截图 / 剪贴板表格）丢进目录就能跑。四大链路标准漏斗（冷启权限 → 开屏广告与首清 → 主页到达与核心交互 → 常驻桌面留存），指标强制按「点击率 → 步骤授权成功率 → 全局授权率 → 后续流转率」顺序呈现；含地区下钻噪声门槛（Base UV > 50、默认非美） | 否 | ✅ `scripts/analyzer.py` |
 | [`suki-ad-watcher`](./skills/suki-ad-watcher/SKILL.md) | 自动化跑 **Suki App 的每日 / 限时激励视频广告**任务（看广告领贝壳）：ADB 驱动安卓真机（荣耀 MagicOS 9.0，1224×2700），单步截屏视觉验证、全屏透明遮罩清除、广告起播与倒计时等待/跳过、结算页与落地页关闭，最后以「任务全部变【明日再来】+ 贝壳正向增量」双重证据链收尾。⚠️ 需真机在线（默认 `192.168.2.5:5555`） | 否 | ✅ `scripts/suki_ad_runner.py` |
-| [`universal-browser-bridge`](./skills/universal-browser-bridge/SKILL.md) | Muse 级零卡顿浏览器桥接器 v2.0：常驻 MCP Server（19 个 `browser_*` 工具）+ Chrome MV3 扩展 + `browser-operator-flash` 自主操盘闭环，支持 `browser_act` 扩展内连招、双 `rAF` 结算、内联 SoM/JPEG 视觉反馈、CDP 文件注入与媒体下载，100% 复用真实 Chrome 登录态 | 否 | 🧩 完整源码见 [`plugins/universal-browser-bridge/`](./plugins/universal-browser-bridge/README.md) |
+| [`universal-browser-bridge`](./skills/universal-browser-bridge/SKILL.md) | 多账号并发 + Muse 级零卡顿浏览器桥接器 v2.1.0：支持多 Chrome Profile 同时在线与账号命名区分、常驻 MCP Server（19 个 `browser_*` 工具）+ Chrome MV3 扩展 + `browser-operator-flash` 自主操盘闭环，100% 复用真实 Chrome 登录态 | 否 | 🧩 完整源码见 [`plugins/universal-browser-bridge/`](./plugins/universal-browser-bridge/README.md) |
 
 ---
 
@@ -122,7 +122,7 @@ git pull
 |:---|:---|:---|
 | [`token-stats`](./plugins/token-stats/README.md) | 🖥️ **仅 DSH** | DSH 桌面端 Token 用量统计面板。依赖 DSH 的 host 插件 API（`ctx.inject(...)`）与 bundle patch 机制，**Claude Code / Codex / Gemini CLI 等其他 Agent 用不了** |
 | [`local-video-downloader`](./plugins/local-video-downloader/README.md) | 🌐 **Chrome / Edge + Windows** | 自研浏览器视频下载扩展 + 本机后台伴侣：网页悬浮按钮一键携带实时 Cookie 下载 YouTube / B站 / TikTok / 抖音 / X / 小红书至本地硬盘（支持国内外智能分流，含 AI 跨机交接文档 [`AI_HANDOFF.md`](./plugins/local-video-downloader/AI_HANDOFF.md)） |
-| [`universal-browser-bridge`](./plugins/universal-browser-bridge/README.md) | 🌐 **Chrome / Edge + Node.js (MCP)** | Muse 级零卡顿 AI 浏览器桥接插件 v2.0：零卡顿 HUD + 19 个常驻 MCP 工具（`browser_act` 连招 / 双 `rAF` 结算 / SoM+JPEG 内联）+ `browser-operator-flash` 自主闭环子智能体 |
+| [`universal-browser-bridge`](./plugins/universal-browser-bridge/README.md) | 🌐 **Chrome / Edge + Node.js (MCP)** | 多账号并发 + Muse 级零卡顿 AI 浏览器桥接插件 v2.1.0：支持多 Chrome 账号同时在线与命名区分、零卡顿 HUD + 19 个常驻 MCP 工具（可选 `profile` 路由）+ `browser-operator-flash` 自主闭环子智能体 |
 
 ---
 
@@ -138,7 +138,7 @@ skill-vault/
 │   ├── installed.md               ← 插件清单：自研插件完整入库 / 第三方只记录
 │   ├── local-video-downloader/    ← 自研浏览器视频下载扩展 + 本机后台伴侣（Chrome/Edge + Windows）
 │   ├── token-stats/               ← 自研插件源码（🖥️ 仅 DSH）
-│   └── universal-browser-bridge/  ← Muse 级零卡顿 AI 浏览器桥接插件 v2.0（MCP + 扩展 + Flash 操盘手）
+│   └── universal-browser-bridge/  ← 多账号并发 + Muse 级零卡顿 AI 浏览器桥接插件 v2.1.0（MCP + 扩展 + Flash 操盘手）
 └── skills/                ← skill 全文存放处
     └── <skill-name>/
         ├── SKILL.md       ← 必需：告诉 AI 这个 skill 是什么、何时用

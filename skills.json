@@ -13,7 +13,7 @@
   "version": 1,
   "owner": "laimoon666-super",
   "repo": "https://github.com/laimoon666-super/skill-vault",
-  "updatedAt": "2026-12-18",
+  "updatedAt": "2026-12-21",
   "_targetNote": "安装时用 install.ps1 -Target（或 install.sh -t）指定目录。注意：DSH 实际读取 ~/.agents/skills，而不是 ~/.dsh/skills。",
   "defaultInstallTargets": {
     "claude": "~/.claude/skills",
@@ -63,7 +63,7 @@
     {
       "name": "universal-browser-bridge",
       "path": "skills/universal-browser-bridge",
-      "description": "Muse 级零卡顿浏览器桥接器 v2.0（Chrome MV3 扩展 + 常驻共享中继 + 19 个 MCP 工具 + browser-operator-flash 自主操盘闭环）。支持 browser_act 扩展内连招、双 rAF 渲染栅栏结算、内联 SoM/JPEG 截图、CDP 文件选择器注入与媒体下载，全程复用用户当前真实 Chrome 登录态。",
+      "description": "多账号并发 + Muse 级零卡顿浏览器桥接器 v2.1.0（多 Chrome Profile 同时在线与持久化账号命名 + 常驻共享中继 + 19 个 MCP 工具 + browser-operator-flash 自主操盘闭环）。支持 browser_act 扩展内连招、双 rAF 渲染栅栏结算、内联 SoM/JPEG 截图、CDP 文件选择器注入与媒体下载，全程复用用户当前真实 Chrome 登录态。",
       "tags": ["浏览器自动化", "MCP", "登录态复用", "Chrome扩展", "CDP", "Flash自主操盘"],
       "hasScripts": false,
       "requires": ["node"],

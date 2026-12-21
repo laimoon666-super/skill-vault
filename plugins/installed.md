@@ -17,7 +17,7 @@
 |:---|:---|:---|:---|:---|:---|
 | `token-stats` | 🖥️ **仅 DSH** | [`plugins/token-stats/`](./token-stats/) | 1.0.0 | DSH 桌面端 Token 用量统计面板：折叠全部会话日志，按 provider / 模型统计 token 消耗，支持今日 / 近 7 天 / 近 30 天 / 自定义区间 | 见 [`token-stats/README.md`](./token-stats/README.md)：改 profile 的 `package.json`（`bundles` 加一行 + `link:` 依赖）后 `pnpm install` |
 | `local-video-downloader` | 🌐 **Chrome / Edge + Windows** | [`plugins/local-video-downloader/`](./local-video-downloader/) | 1.0.0 | 浏览器悬浮一键下载器 + 本机后台伴侣（`yt-dlp` + `FFmpeg`）：自动带浏览器实时登录态 Cookie 下载 YouTube / B站 / TikTok / 抖音 / X / 小红书高清视频，国内强制直连、海外自动探测本机代理 | 见 [`local-video-downloader/AI_HANDOFF.md`](./local-video-downloader/AI_HANDOFF.md) 或 [`README.md`](./local-video-downloader/README.md)：运行 `scripts\install.ps1` 后加载 `extension/` |
-| `universal-browser-bridge` | 🌐 **Chrome / Edge + Node.js (MCP)** | [`plugins/universal-browser-bridge/`](./universal-browser-bridge/) | 2.0.0 | Muse 级零卡顿 AI 浏览器桥接插件：CDP 隔离世界 HUD（无 `backdrop-filter`/深树监听）+ 19 个常驻 MCP 工具（`browser_act` 连招、双 `rAF` 结算、`OffscreenCanvas` JPEG/SoM）+ `browser-operator-flash` 自主闭环子智能体 | 见 [`universal-browser-bridge/README.md`](./universal-browser-bridge/README.md)：`npm install`、加载 `extension/` 并挂载 `src/mcp-server.mjs` |
+| `universal-browser-bridge` | 🌐 **Chrome / Edge + Node.js (MCP)** | [`plugins/universal-browser-bridge/`](./universal-browser-bridge/) | 2.1.0 | 多账号并发 + Muse 级零卡顿 AI 浏览器桥接插件：支持多 Chrome Profile 同时在线与持久化命名区分、CDP 隔离世界 HUD + 19 个常驻 MCP 工具（`browser_act` 连招、双 `rAF` 结算、`OffscreenCanvas` JPEG/SoM、可选 `profile` 路由）+ `browser-operator-flash` 自主闭环子智能体 | 见 [`universal-browser-bridge/README.md`](./universal-browser-bridge/README.md)：`npm install`、加载 `extension/` 并挂载 `src/mcp-server.mjs` |
 
 ---
 

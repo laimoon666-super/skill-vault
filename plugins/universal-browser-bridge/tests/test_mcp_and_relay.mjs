@@ -11,9 +11,11 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT_DIR = path.resolve(__dirname, '..');
 const MCP_ENTRY = path.join(ROOT_DIR, 'src', 'mcp-server.mjs');
-const HEALTH_URL = 'http://127.0.0.1:18998/health';
-const SHUTDOWN_URL = 'http://127.0.0.1:18998/shutdown';
-const WS_URL = 'ws://127.0.0.1:18999';
+const HTTP_PORT = Number(process.env.BROWSER_BRIDGE_HTTP_PORT) || 18998;
+const WS_PORT = Number(process.env.BROWSER_BRIDGE_WS_PORT) || 18999;
+const HEALTH_URL = `http://127.0.0.1:${HTTP_PORT}/health`;
+const SHUTDOWN_URL = `http://127.0.0.1:${HTTP_PORT}/shutdown`;
+const WS_URL = `ws://127.0.0.1:${WS_PORT}`;
 
 const EXPECTED_TOOLS = [
   'browser_status',
@@ -59,6 +61,7 @@ async function createMcpClient(name) {
     command: process.execPath,
     args: [MCP_ENTRY],
     cwd: ROOT_DIR,
+    env: process.env,
     stderr: 'pipe',
   });
   await client.connect(transport);
@@ -89,8 +92,8 @@ async function run() {
     const statusJson1 = JSON.parse(statusRes1.content[0].text);
     assert.equal(statusJson1.success, true);
     assert.equal(statusJson1.relay_online, true);
-    assert.equal(statusJson1.ws_port, 18999);
-    assert.equal(statusJson1.http_port, 18998);
+    assert.equal(statusJson1.ws_port, WS_PORT);
+    assert.equal(statusJson1.http_port, HTTP_PORT);
 
     const health1 = await fetchHealth();
     assert.equal(health1?.status, 'online');

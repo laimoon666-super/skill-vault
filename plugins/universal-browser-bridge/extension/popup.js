@@ -1,10 +1,14 @@
 document.addEventListener("DOMContentLoaded", async () => {
   const statusBadge = document.getElementById("statusBadge");
+  const profileNameInput = document.getElementById("profileNameInput");
+  const saveProfileNameBtn = document.getElementById("saveProfileNameBtn");
+  const profileIdValue = document.getElementById("profileIdValue");
   const wsUrlInput = document.getElementById("wsUrlInput");
   const activeTabsCount = document.getElementById("activeTabsCount");
   const tabsList = document.getElementById("tabsList");
   const reconnectBtn = document.getElementById("reconnectBtn");
   const cleanupBtn = document.getElementById("cleanupBtn");
+  let savedTipTimer = null;
 
   // 读取 AI 标签页清单：优先用 background 的登记表（含收养的历史页），失败时回退按分组查询
   async function fetchAiTabs() {
@@ -36,9 +40,29 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   // Load saved state
   async function refreshUI() {
-    const data = await chrome.storage.local.get(["wsUrl", "connectionState"]);
+    const data = await chrome.storage.local.get(["wsUrl", "connectionState", "profileId", "profileName"]);
+    let profileId = String(data.profileId || "").trim();
+    let profileName = String(data.profileName || "").trim();
+
+    if (!profileId) {
+      try {
+        const res = await chrome.runtime.sendMessage({ type: "bridge_get_profile" });
+        if (res && res.ok) {
+          profileId = String(res.profileId || "").trim();
+          if (typeof res.profileName === "string") profileName = res.profileName.trim();
+        }
+      } catch (_) {}
+    }
+
+    profileIdValue.innerText = profileId || "-";
+    if (document.activeElement !== profileNameInput) {
+      profileNameInput.value = profileName;
+    }
+
     const wsUrl = data.wsUrl || "ws://127.0.0.1:18999";
-    wsUrlInput.value = wsUrl;
+    if (document.activeElement !== wsUrlInput) {
+      wsUrlInput.value = wsUrl;
+    }
 
     const state = data.connectionState || "disconnected";
     statusBadge.className = `badge ${state}`;
@@ -84,6 +108,33 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
   }
 
+  // Save profile name and push live update to relay
+  async function saveProfileName() {
+    const profileName = profileNameInput.value.trim();
+    await chrome.storage.local.set({ profileName });
+    try {
+      await chrome.runtime.sendMessage({ type: "bridge_update_profile", profileName });
+    } catch (_) {}
+
+    if (savedTipTimer) clearTimeout(savedTipTimer);
+    saveProfileNameBtn.classList.add("saved");
+    saveProfileNameBtn.innerText = "已保存";
+    savedTipTimer = setTimeout(() => {
+      saveProfileNameBtn.classList.remove("saved");
+      saveProfileNameBtn.innerText = "保存";
+      savedTipTimer = null;
+    }, 1500);
+  }
+
+  saveProfileNameBtn.addEventListener("click", saveProfileName);
+  profileNameInput.addEventListener("change", saveProfileName);
+  profileNameInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      saveProfileName();
+    }
+  });
+
   // Save WS url on blur/change
   wsUrlInput.addEventListener("change", async () => {
     const val = wsUrlInput.value.trim();
@@ -95,7 +146,8 @@ document.addEventListener("DOMContentLoaded", async () => {
   // Reconnect button
   reconnectBtn.addEventListener("click", async () => {
     const val = wsUrlInput.value.trim();
-    await chrome.storage.local.set({ wsUrl: val });
+    const profileName = profileNameInput.value.trim();
+    await chrome.storage.local.set({ wsUrl: val, profileName });
     statusBadge.className = "badge connecting";
     statusBadge.innerText = "○ 连接中...";
 

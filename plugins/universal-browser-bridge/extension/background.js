@@ -21,7 +21,7 @@
 // -------------------------------------------------------------
 
 const DEFAULT_WS_URL = "ws://127.0.0.1:18999";
-const EXTENSION_VERSION = "2.0.0";
+const EXTENSION_VERSION = "2.1.0";
 const HUD_WORLD = "__ubb_hud_world";
 const HUD_BINDING = "__ubbHudSignal";
 const HEARTBEAT_INTERVAL_MS = 15000;
@@ -102,8 +102,30 @@ const config = {
   wsUrl: DEFAULT_WS_URL,
   groupTitle: GROUP_TITLE,
   groupColor: GROUP_COLOR,
-  maxTabs: DEFAULT_MAX_TABS
+  maxTabs: DEFAULT_MAX_TABS,
+  profileId: "",
+  profileName: ""
 };
+
+function generateProfileId() {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return "prof_" + crypto.randomUUID().replace(/-/g, "").slice(0, 8);
+  }
+  return "prof_" + Math.random().toString(16).slice(2, 10).padEnd(8, "0");
+}
+
+async function ensureProfileIdentity() {
+  const cfg = await chrome.storage.local.get(["profileId", "profileName"]);
+  let profileId = String(cfg.profileId || "").trim();
+  const profileName = String(cfg.profileName || "").trim();
+  if (!profileId) {
+    profileId = generateProfileId();
+    await chrome.storage.local.set({ profileId });
+  }
+  config.profileId = profileId;
+  config.profileName = profileName;
+  return { profileId: config.profileId, profileName: config.profileName };
+}
 
 /**
  * Initialize connection settings and connect
@@ -117,6 +139,7 @@ async function init() {
     const cap = Number(cfg.maxTabs);
     config.maxTabs = Number.isFinite(cap) && cap > 0 ? Math.floor(cap) : DEFAULT_MAX_TABS;
     await chrome.storage.local.set({ wsUrl: config.wsUrl, connectionState: "disconnected" });
+    await ensureProfileIdentity();
   } catch (e) {
     console.warn("[Bridge] 读取配置失败，回退默认值:", e);
   }
@@ -167,10 +190,15 @@ function connect(wsUrl) {
       } catch (_) {}
 
       // Send initial hello/handshake with current managed tabs
+      try {
+        await ensureProfileIdentity();
+      } catch (_) {}
       send({
         type: "handshake",
         role: "chrome-extension",
         version: EXTENSION_VERSION,
+        profileId: config.profileId,
+        profileName: config.profileName,
         managedTabs: listTabsSnapshot()
       });
 
@@ -2976,6 +3004,8 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     type === "bridge_cleanup_tabs" ||
     type === "bridge_close_all_tabs" ||
     type === "bridge_list_tabs" ||
+    type === "bridge_get_profile" ||
+    type === "bridge_update_profile" ||
     type === "dsh_cleanup_tabs" ||
     type === "dsh_close_all_tabs" ||
     type === "dsh_list_tabs";
@@ -2983,6 +3013,24 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
   (async () => {
     try {
+      if (type === "bridge_get_profile") {
+        const identity = await ensureProfileIdentity();
+        sendResponse({ ok: true, ...identity });
+        return;
+      }
+      if (type === "bridge_update_profile") {
+        await ensureProfileIdentity();
+        const profileName = String(message.profileName || "").trim();
+        config.profileName = profileName;
+        await chrome.storage.local.set({ profileName });
+        send({
+          type: "profile_update",
+          profileId: config.profileId,
+          profileName: config.profileName
+        });
+        sendResponse({ ok: true, profileId: config.profileId, profileName: config.profileName });
+        return;
+      }
       await restoreRegistry();
       if (type === "bridge_list_tabs" || type === "dsh_list_tabs") {
         sendResponse({ ok: true, tabs: listTabsSnapshot() });

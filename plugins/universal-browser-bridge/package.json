@@ -1,6 +1,6 @@
 {
   "name": "universal-browser-bridge",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Universal AI Agent Browser Delegation Plugin (MCP Server + Shared Relay Daemon + Chrome MV3 Extension)",
   "type": "module",
   "main": "src/mcp-server.mjs",
@@ -11,7 +11,7 @@
   "scripts": {
     "start:relay": "node src/relay-daemon.mjs",
     "start:mcp": "node src/mcp-server.mjs",
-    "test": "node tests/test_mcp_and_relay.mjs"
+    "test": "node tests/test_mcp_and_relay.mjs && node tests/test_multi_profile.mjs"
   },
   "keywords": [
     "mcp",

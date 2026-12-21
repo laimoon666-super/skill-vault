@@ -22,7 +22,7 @@ function Get-RelayHealth {
 function Start-RelayDaemon {
     $existing = Get-RelayHealth
     if ($existing -and $existing.status -eq 'online') {
-        Write-Host "[Relay] Already running (PID=$($existing.pid), extension_connected=$($existing.extension_connected))"
+        Write-Host "[Relay] Already running (PID=$($existing.pid), extension_connected=$($existing.extension_connected), profiles_count=$($existing.profiles_count))"
         return
     }
 
